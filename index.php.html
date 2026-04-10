@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Molde Facial</title>
+<style>
+  body {
+    font-family: Arial;
+    text-align: center;
+    background: #f0f0f0;
+  }
+
+  canvas {
+    border: 2px solid #ccc;
+    margin-top: 10px;
+    cursor: grab;
+  }
+
+  .controls {
+    margin-top: 10px;
+  }
+
+  button, input {
+    margin: 5px;
+  }
+</style>
+</head>
+<body>
+
+<h2>Editor con Molde</h2>
+
+<input type="file" id="upload">
+
+<div class="controls">
+  Zoom: <input type="range" id="zoom" min="0.5" max="3" step="0.01" value="1">
+  <button onclick="download()">Descargar Resultado</button>
+</div>
+
+<canvas id="canvas" width="400" height="500"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let img = new Image();
+let mask = new Image();
+
+mask.src = "mascara_final.png"; // <-- usa la imagen que te hice
+
+let scale = 1;
+let posX = 0;
+let posY = 0;
+
+let dragging = false;
+let startX, startY;
+
+document.getElementById("upload").addEventListener("change", e => {
+  const file = e.target.files[0];
+  const reader = new FileReader();
+
+  reader.onload = function(evt) {
+    img.src = evt.target.result;
+  };
+
+  reader.readAsDataURL(file);
+});
+
+img.onload = draw;
+mask.onload = draw;
+
+document.getElementById("zoom").addEventListener("input", e => {
+  scale = parseFloat(e.target.value);
+  draw();
+});
+
+canvas.addEventListener("mousedown", e => {
+  dragging = true;
+  startX = e.offsetX - posX;
+  startY = e.offsetY - posY;
+  canvas.style.cursor = "grabbing";
+});
+
+canvas.addEventListener("mouseup", () => {
+  dragging = false;
+  canvas.style.cursor = "grab";
+});
+
+canvas.addEventListener("mousemove", e => {
+  if (dragging) {
+    posX = e.offsetX - startX;
+    posY = e.offsetY - startY;
+    draw();
+  }
+});
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (img.src) {
+    ctx.save();
+
+    // Dibuja imagen
+    ctx.drawImage(
+      img,
+      posX,
+      posY,
+      img.width * scale,
+      img.height * scale
+    );
+
+    ctx.restore();
+  }
+
+  // Dibuja el molde encima
+  ctx.drawImage(mask, 0, 0, canvas.width, canvas.height);
+}
+
+function download() {
+  const link = document.createElement("a");
+  link.download = "resultado.png";
+  link.href = canvas.toDataURL();
+  link.click();
+}
+</script>
+
+</body>
+</html>
